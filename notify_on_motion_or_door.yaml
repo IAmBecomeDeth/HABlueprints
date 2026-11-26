@@ -31,13 +31,13 @@ blueprint:
           multiple: true
       default: []
     notify_services:
-      name: Notification Services
-      description: Select the notification services to use
+      name: Notification Targets
+      description: Select the mobile app notification targets to use
       selector:
-        select:
-          options:
-            - notify.mobile_app_justin_s_iphone_15
-            - notify.mobile_app_anthonys_iphone_15_pro_max
+        entity:
+          filter:
+            - domain: notify
+              integration: mobile_app
           multiple: true
     friendly_names:
       name: Friendly Names
@@ -79,7 +79,6 @@ variables:
   #is_away: >
   #  {{ people | selectattr('state', 'eq', 'not_home') | map(attribute='attributes.friendly_name') | join(', ') }}
 
-  friendly_name_list: "{{ friendly_names.split(',') }}"
 action:
   - variables:
       sensor_index: "{{ sensors.index(trigger.entity_id) }}"
@@ -89,7 +88,6 @@ action:
         {% set name = name | regex_replace('(?i)door door', 'Door') %}
         {% set name = name | regex_replace('(?i)drawer door', 'Drawer') %}
         {{ name }}
-      is_doorbell_action: "{{ 'doorbell' in trigger.entity_id }}"
       is_door_sensor: "{{ '_contact' in trigger.entity_id }}"
       is_motion_sensor: "{{ 'motion' in trigger.entity_id }}"
       is_action: "{{ 'action' in trigger.entity_id }}"
@@ -109,7 +107,9 @@ action:
           - repeat:
               for_each: "{{ notify_services }}"
               sequence:
-                - service: "{{ repeat.item }}"
+                - action: notify.send_message
+                  target:
+                    entity_id: "{{ repeat.item }}"
                   data:
                     title: "{{ friendly_name }} Alert"
                     message: >-
